@@ -1,0 +1,28 @@
+rules_version = '2';
+
+// Everyone can read the books. Only Ali can add, edit or take them away.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isAli() {
+      return request.auth != null && request.auth.uid == 'LhAI0WdawlQMn8sGq2BzIHc7Iu33';
+    }
+
+    function isGoodBook() {
+      let b = request.resource.data;
+      return b.keys().hasOnly(['name', 'notYet', 'why', 'look', 'addedAt'])
+        && b.name is string && b.name.size() > 0 && b.name.size() <= 120
+        && b.notYet is string && b.notYet.size() <= 2000
+        && b.why is string && b.why.size() <= 2000
+        && b.look is int
+        && b.addedAt is timestamp;
+    }
+
+    match /books/{bookId} {
+      allow read: if true;
+      allow create: if isAli() && isGoodBook() && request.resource.data.addedAt == request.time;
+      allow update: if isAli() && isGoodBook() && request.resource.data.addedAt == resource.data.addedAt;
+      allow delete: if isAli();
+    }
+  }
+}

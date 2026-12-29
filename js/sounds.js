@@ -36,6 +36,8 @@ button.addEventListener('click', () => {
   nameButton();
   if (on) wake();
   fade(master, on ? VOLUME : 0, on ? 0.8 : 0.3);
+  // Once it has faded out, stop the sound maker completely, so it uses no power.
+  setTimeout(() => { if (ctx && !on) ctx.suspend().catch(() => {}); }, 400);
 });
 
 /* ---------- Waking up on the first click ---------- */

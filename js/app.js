@@ -4,6 +4,7 @@ import { exampleBooks } from './example-books.js';
 import { coverOf, daysWaiting } from './marks.js';
 import { startShelf, showBooks, moveShelf, slideToEnd, lift, lower, take, focusBook } from './shelf.js';
 import { night, setNight, moveScene } from './scene.js';
+import { setSoundNight, pageSound, shelfSound } from './sounds.js';
 
 const $ = (id) => document.getElementById(id);
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -30,6 +31,7 @@ function draw() {
 }
 
 function onBooks(list) {
+  if (loaded && list.length > books.length) shelfSound(1600); // when the new book lands
   books = list;
   showBooks(books, loaded); // the first time they are simply there, later ones are lowered in
   loaded = true;
@@ -81,7 +83,7 @@ $('page-button').addEventListener('click', () => { location.hash = location.hash
 // While a box is open, the Tab key and clicks cannot reach what is behind it.
 function lockRoom() {
   const covered = ['veil', 'hush', 'login'].some((id) => !$(id).hidden);
-  for (const id of ['bar', 'shelf', 'slider', 'list']) $(id).inert = covered;
+  for (const id of ['bar', 'shelf', 'slider', 'sound', 'list']) $(id).inert = covered;
   $('veil').inert = !$('hush').hidden || !$('login').hidden;
 }
 function show(id) {
@@ -130,6 +132,7 @@ async function openBook(id) {
   $('veil').setAttribute('aria-label', book.name);
   $('spread').style.background = coverOf(book.look);
   show('veil');
+  pageSound();
   $('put-back').focus();
 }
 
@@ -138,7 +141,10 @@ async function closeBook({ keepLifted = false } = {}) {
   if (busy) return;
   busy = true;
   const id = openId;
-  if (id && !keepLifted) wait(260).then(() => lower(id));
+  if (id && !keepLifted) {
+    wait(260).then(() => lower(id));
+    shelfSound(calm.matches ? 0 : 1400); // when it reaches the wood
+  }
   await hide('veil', 660);
   openId = null;
   busy = false;
@@ -170,6 +176,7 @@ $('add').addEventListener('click', () => {
   $('veil').setAttribute('aria-label', 'New book');
   $('spread').style.background = coverOf(nextLook());
   show('veil');
+  pageSound();
   $('name').focus();
 });
 
@@ -352,6 +359,7 @@ function frame(now) {
   before = now;
   moveShelf(now, seconds, calm.matches);
   moveScene(now, seconds, calm.matches);
+  setSoundNight(night);
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);

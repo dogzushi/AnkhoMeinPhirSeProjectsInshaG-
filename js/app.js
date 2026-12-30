@@ -24,7 +24,8 @@ const find = (id) => books.find((book) => book.id === id);
 /* ---------- Showing the books ---------- */
 
 function draw() {
-  $('empty').hidden = books.length > 0 || !(loaded || loadProblem);
+  if (!loaded && !loadProblem) return; // still waiting, so keep the blank books
+  $('empty').hidden = books.length > 0;
   $('empty').textContent = !loaded ? loadProblem : isAli ? 'The shelf is empty. Add your first book.' : 'The shelf is empty for now.';
   drawList();
   if (openId && $('veil').dataset.mode === 'read' && find(openId)) fillPages(find(openId));
@@ -35,6 +36,7 @@ function onBooks(list) {
   books = list;
   showBooks(books, loaded); // the first time they are simply there, later ones are lowered in
   loaded = true;
+  document.documentElement.classList.remove('loading', 'no-books'); // the blank books fade into the real ones
   draw();
 }
 
@@ -346,6 +348,7 @@ if (store.isSetUp) {
       loadProblem = error.code === 'permission-denied'
         ? "Firebase didn't let the books load. Check that firestore.rules is published."
         : "The books didn't load. Check your internet and refresh.";
+      if (!loaded) document.documentElement.classList.replace('loading', 'no-books');
       draw();
     }
   });

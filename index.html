@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="loading">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,6 +10,10 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&display=swap">
 <link rel="stylesheet" href="css/style.css">
+<!-- Start fetching Firebase early, so the books arrive sooner. Same version as in js/store.js -->
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js">
+<link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js">
 <!-- Runs before the page is drawn, so it never flashes the wrong mode -->
 <script src="js/clock.js"></script>
 </head>
@@ -45,6 +49,10 @@
   <section id="shelf" class="page to-left" aria-label="Bookshelf">
     <div class="lip"></div>
     <div id="rail">
+      <!-- Blank books that stand here until the real ones arrive -->
+      <div id="blanks" aria-hidden="true">
+        <div class="blank"><i></i></div><div class="blank"><i></i></div><div class="blank"><i></i></div><div class="blank"><i></i></div><div class="blank"><i></i></div><div class="blank"><i></i></div><div class="blank"><i></i></div><div class="blank"><i></i></div>
+      </div>
       <div id="track"></div>
       <p id="empty" hidden></p>
     </div>
@@ -104,7 +112,13 @@
             <th scope="col">Why it's my next project</th>
           </tr>
         </thead>
-        <tbody id="rows"></tbody>
+        <tbody id="rows">
+          <tr class="blank-row"><td><i style="width: 70%"></i></td><td><i style="width: 60%"></i></td><td><i style="width: 75%"></i></td><td><i style="width: 88%"></i></td><td><i style="width: 80%"></i></td></tr>
+          <tr class="blank-row"><td><i style="width: 85%"></i></td><td><i style="width: 50%"></i></td><td><i style="width: 75%"></i></td><td><i style="width: 64%"></i></td><td><i style="width: 90%"></i></td></tr>
+          <tr class="blank-row"><td><i style="width: 60%"></i></td><td><i style="width: 60%"></i></td><td><i style="width: 75%"></i></td><td><i style="width: 92%"></i></td><td><i style="width: 58%"></i></td></tr>
+          <tr class="blank-row"><td><i style="width: 78%"></i></td><td><i style="width: 55%"></i></td><td><i style="width: 75%"></i></td><td><i style="width: 70%"></i></td><td><i style="width: 84%"></i></td></tr>
+          <tr class="blank-row"><td><i style="width: 66%"></i></td><td><i style="width: 60%"></i></td><td><i style="width: 75%"></i></td><td><i style="width: 84%"></i></td><td><i style="width: 70%"></i></td></tr>
+        </tbody>
       </table>
     </div>
   </section>
@@ -181,6 +195,7 @@
 <script>
   // Opened by double-click? Browsers block modules that way, so say what to do.
   if (location.protocol === 'file:') {
+    document.documentElement.classList.replace('loading', 'no-books');
     var n = document.getElementById('notice');
     n.textContent = 'Open this with Live Server in VS Code. Double-clicking the file does not work.';
     n.hidden = false;

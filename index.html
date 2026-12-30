@@ -9,13 +9,26 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&display=swap">
-<link rel="stylesheet" href="css/style.css">
+<!-- Browsers keep old copies of files for a while. When a file changes, raise ?v=5
+     to the next number everywhere in this page, and everyone gets the new one. -->
+<link rel="stylesheet" href="css/style.css?v=5">
+<script type="importmap">
+{ "imports": {
+  "./js/example-books.js": "./js/example-books.js?v=5",
+  "./js/firebase-config.js": "./js/firebase-config.js?v=5",
+  "./js/marks.js": "./js/marks.js?v=5",
+  "./js/scene.js": "./js/scene.js?v=5",
+  "./js/shelf.js": "./js/shelf.js?v=5",
+  "./js/sounds.js": "./js/sounds.js?v=5",
+  "./js/store.js": "./js/store.js?v=5"
+} }
+</script>
 <!-- Start fetching Firebase early, so the books arrive sooner. Same version as in js/store.js -->
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js">
 <link rel="modulepreload" href="https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js">
 <!-- Runs before the page is drawn, so it never flashes the wrong mode -->
-<script src="js/clock.js"></script>
+<script src="js/clock.js?v=5"></script>
 </head>
 <body>
 <div id="room">
@@ -201,6 +214,6 @@
     n.hidden = false;
   }
 </script>
-<script type="module" src="js/app.js"></script>
+<script type="module" src="js/app.js?v=5"></script>
 </body>
 </html>

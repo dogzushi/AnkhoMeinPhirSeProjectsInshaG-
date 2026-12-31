@@ -11,4 +11,4 @@ const examples = [
   [1, 'Example: synthesizer', 'I need to read about sound waves.', 'It mixes code and music.']
 ];
 export const exampleBooks = examples.map(([days, name, notYet, why], i) =>
-  ({ id: 'example-' + i, look: i, at: Date.now() - days * day - i * 47 * 60 * 1000, name, notYet, why }));
+  ({ id: 'example-' + i, look: i, shelf: 'waiting', at: Date.now() - days * day - i * 47 * 60 * 1000, name, notYet, why }));

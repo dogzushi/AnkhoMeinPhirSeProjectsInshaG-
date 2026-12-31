@@ -1,12 +1,21 @@
 // Everything that talks to Firebase: loading the books, saving them, and the login.
 // No other file knows about Firebase, so if the database ever changes, only this file does.
+//
+// Each person has a locker (firestore.rules shows the whole plan):
+//   users/{uid}/books/{book}                  what the shelf needs: name, look, shelf and dates
+//   users/{uid}/books/{book}/pages/reasons    the two answers, loaded only when somebody wants to read them
 import { firebaseConfig, aliUid } from './firebase-config.js';
 
-let auth, books; // the login, and the "books" collection
-let A, F;        // Firebase's own functions, for the login (A) and the database (F)
+let auth, db; // the login and the database
+let A, F;     // Firebase's own functions, for the login (A) and the database (F)
 
 // False until firebase-config.js is filled in.
 export const isSetUp = ![...Object.values(firebaseConfig), aliUid].some((value) => value.includes('PASTE'));
+
+const locker = () => F.doc(db, 'users', aliUid);
+const booksOf = () => F.collection(db, 'users', aliUid, 'books');
+const bookAt = (id) => F.doc(booksOf(), id);
+const reasonsOf = (id) => F.doc(booksOf(), id, 'pages', 'reasons');
 
 // onBooks(list) runs now and again every time a book changes.
 // onAli(true or false) runs when Ali logs in or out.
@@ -22,22 +31,28 @@ export function connect({ onBooks, onAli, onError }) {
       if (stopped) return;
       A = AuthPart;
       F = StorePart;
+      const again = App.getApps().length > 0; // only while developing, when this file is saved
       const app = App.initializeApp(firebaseConfig);
       auth = A.getAuth(app);
-      books = F.collection(F.getFirestore(app), 'books');
+      // Keeps a copy on the laptop: books show without internet, and changes wait there until it is back.
+      db = again ? F.getFirestore(app) : F.initializeFirestore(app, { localCache: F.persistentLocalCache({ tabManager: F.persistentMultipleTabManager() }) });
     } catch (error) {
       if (!stopped) onError(error);
       return;
     }
 
-    stops.push(A.onAuthStateChanged(auth, (user) => onAli(user !== null && user.uid === aliUid)));
+    stops.push(A.onAuthStateChanged(auth, (user) => {
+      const isAli = user !== null && user.uid === aliUid;
+      onAli(isAli);
+      if (isAli) moveIn().catch((error) => { if (error.code !== 'unavailable') onError(error); }); // offline: next time
+    }));
 
-    stops.push(F.onSnapshot(F.query(books, F.orderBy('addedAt')), { includeMetadataChanges: true }, (snapshot) => {
+    stops.push(F.onSnapshot(F.query(booksOf(), F.orderBy('addedAt')), { includeMetadataChanges: true }, (snapshot) => {
       // Empty, but only because Firebase has not been reached yet
       if (snapshot.empty && snapshot.metadata.fromCache) { onError({ code: 'offline' }); return; }
       onBooks(snapshot.docs.map((doc) => {
         const data = doc.data({ serverTimestamps: 'estimate' });
-        return { id: doc.id, name: data.name, notYet: data.notYet, why: data.why, look: data.look, at: data.addedAt.toMillis() };
+        return { id: doc.id, name: data.name, look: data.look, shelf: data.shelf, at: data.addedAt.toMillis() };
       }));
     }, onError));
   })();
@@ -45,18 +60,54 @@ export function connect({ onBooks, onAli, onError }) {
   return () => { stopped = true; stops.forEach((stop) => stop()); };
 }
 
+// Copies the books of the first version into the locker, once. The old ones stay where they are.
+async function moveIn() {
+  if ((await F.getDoc(locker())).exists()) return;
+  const old = await F.getDocsFromServer(F.collection(db, 'books'));
+  // All or nothing: if anything goes wrong, nothing is copied and it tries again next time.
+  await F.runTransaction(db, async (all) => {
+    if ((await all.get(locker())).exists()) return;
+    all.set(locker(), { name: 'Ali', joined: F.serverTimestamp() });
+    old.forEach((doc) => {
+      const { name, look, addedAt, notYet, why } = doc.data();
+      all.set(bookAt(doc.id), { name, look, addedAt, shelf: 'waiting' });
+      all.set(reasonsOf(doc.id), { notYet, why });
+    });
+  });
+}
+
+// onReasons({ notYet, why }) runs now and again every time they change.
+export function watchReasons(id, onReasons, onError) {
+  return F.onSnapshot(reasonsOf(id), { includeMetadataChanges: true }, (doc) => {
+    if (doc.exists()) onReasons({ notYet: doc.data().notYet, why: doc.data().why });
+    else if (!doc.metadata.fromCache) onReasons({ notYet: '', why: '' });
+    else onError({ code: 'offline' });
+  }, onError);
+}
+
+/* ---------- Changing the books ---------- */
+// A batch saves everything in it together, or nothing.
+
 // words is { name, notYet, why }. Firebase stamps the time itself.
-export async function addBook(words, look) {
-  return F.addDoc(books, { ...words, look, addedAt: F.serverTimestamp() });
+export async function addBook({ name, notYet, why }, look) {
+  const batch = F.writeBatch(db), book = F.doc(booksOf());
+  batch.set(book, { name, look, shelf: 'waiting', addedAt: F.serverTimestamp() });
+  batch.set(reasonsOf(book.id), { notYet, why });
+  return batch.commit();
 }
 
-export async function changeBook(id, words) {
-  return F.updateDoc(F.doc(books, id), words);
+export async function changeBook(id, { name, notYet, why }) {
+  const batch = F.writeBatch(db);
+  batch.update(bookAt(id), { name });
+  batch.set(reasonsOf(id), { notYet, why }, { merge: true });
+  return batch.commit();
 }
 
-export async function takeBookAway(id) {
-  return F.deleteDoc(F.doc(books, id));
+export async function startBook(id) {
+  return F.updateDoc(bookAt(id), { shelf: 'started', startedAt: F.serverTimestamp() });
 }
+
+/* ---------- The login ---------- */
 
 // Gives back '' when it worked, or a message to show.
 export async function logIn(email, password) {

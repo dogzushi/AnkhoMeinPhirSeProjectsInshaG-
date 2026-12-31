@@ -39,3 +39,9 @@ html:not(.loading) .blank::after { animation: none; }
 
 .blank-row i { display: block; height: 16px; margin: 4px 0; border-radius: 8px; background-color: var(--rule); animation: breathing 2.8s ease-in-out infinite; }
 .blank-row td:first-child { padding-left: 36px; }
+
+/* Lines that stand in for a reason until it arrives */
+.reason-lines { display: block; animation: breathing 2.8s ease-in-out infinite; }
+.reason-lines i { display: block; height: 12px; margin: 9px 0; border-radius: 6px; background-color: var(--rule); }
+.reason-lines i:last-child { width: 62%; }
+.paper .reason-lines i { background-color: #DCCBB8; }

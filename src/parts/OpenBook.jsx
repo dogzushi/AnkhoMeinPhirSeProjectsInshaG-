@@ -1,20 +1,22 @@
 // An open book: read it, or write in it. book is null for a new one.
 import { useEffect, useRef, useState } from 'react';
+import Reason from './Reason.jsx';
 import { clockTime, longDate, waitingFor } from '../lib/dates.js';
 
-const wordsOf = (book) => ({ name: book?.name ?? '', notYet: book?.notYet ?? '', why: book?.why ?? '' });
+const wordsOf = (book, reasons) => ({ name: book?.name ?? '', notYet: reasons?.notYet ?? '', why: reasons?.why ?? '' });
 const trimmed = (words) => ({ name: words.name.trim(), notYet: words.notYet.trim(), why: words.why.trim() });
 const same = (a, b) => JSON.stringify(trimmed(a)) === JSON.stringify(trimmed(b));
 
-export default function OpenBook({ book, cover, isAli, bye, covered, onClose, onStart, onChange, onAdd }) {
+export default function OpenBook({ book, reasons, cover, isAli, bye, covered, onClose, onStart, onChange, onAdd }) {
   const [writing, setWriting] = useState(!book);
-  const [words, setWords] = useState(() => wordsOf(book));
+  const [words, setWords] = useState(() => wordsOf(book, reasons));
   const nameBox = useRef(null), putBack = useRef(null);
   const set = (key) => (e) => setWords({ ...words, [key]: e.target.value });
 
   useEffect(() => { (writing ? nameBox : putBack).current?.focus(); }, [writing]);
 
-  function edit() { setWords(wordsOf(book)); setWriting(true); }
+  const loaded = Boolean(reasons && !reasons.failed); // no editing before that, or it would save empty pages
+  function edit() { setWords(wordsOf(book, reasons)); setWriting(true); }
   function save() {
     const written = trimmed(words);
     if (!written.name) { nameBox.current.focus(); return; }
@@ -24,7 +26,7 @@ export default function OpenBook({ book, cover, isAli, bye, covered, onClose, on
   }
   function onKeyDown(e) {
     if (e.key !== 'Escape') return;
-    if (writing && !same(words, wordsOf(book))) return; // never throw away what was typed
+    if (writing && !same(words, wordsOf(book, reasons))) return; // never throw away what was typed
     onClose();
   }
 
@@ -59,7 +61,7 @@ export default function OpenBook({ book, cover, isAli, bye, covered, onClose, on
           ) : (
             <>
               <h3>Why I haven't started yet</h3>
-              <p id="read-not-yet" className="reason">{book.notYet || 'Not written yet'}</p>
+              <p id="read-not-yet" className="reason"><Reason of={reasons} which="notYet" /></p>
             </>
           )}
         </div>
@@ -72,7 +74,7 @@ export default function OpenBook({ book, cover, isAli, bye, covered, onClose, on
           ) : (
             <>
               <h3>Why it's my next project</h3>
-              <p id="read-why" className="reason">{book.why || 'Not written yet'}</p>
+              <p id="read-why" className="reason"><Reason of={reasons} which="why" /></p>
             </>
           )}
         </div>
@@ -85,7 +87,7 @@ export default function OpenBook({ book, cover, isAli, bye, covered, onClose, on
           </>
         ) : (
           <>
-            <div>{isAli && <button type="button" id="edit" className="ghost" onClick={edit}>Edit</button>}</div>
+            <div>{isAli && loaded && <button type="button" id="edit" className="ghost" onClick={edit}>Edit</button>}</div>
             <div className="group">
               {isAli && <button type="button" id="start" className="solid gold" onClick={onStart}>Start right now</button>}
               <button type="button" id="put-back" ref={putBack} className="solid" onClick={onClose}>Put it back</button>

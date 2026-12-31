@@ -1,5 +1,5 @@
 // Puts the room together: which page is showing, which book is open, and who is here.
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import TopBar from './parts/TopBar.jsx';
 import Shelf from './parts/Shelf.jsx';
 import Scenery from './parts/Scenery.jsx';
@@ -17,6 +17,7 @@ import { isCalm, wait } from './lib/motion.js';
 import { pageSound, setSoundNight, shelfSound } from './lib/sounds.js';
 
 const html = document.documentElement;
+const TABLE_HOLDS = 3; // how many books can be started at once
 
 function greeting(night) {
   if (Clock.wasGreeted(night)) return null;
@@ -28,7 +29,8 @@ function greeting(night) {
 }
 
 export default function App() {
-  const { books, loaded, problem } = useBooks();
+  const { books: allBooks, reasons, loaded, problem } = useBooks();
+  const books = useMemo(() => allBooks.filter((book) => book.shelf === 'waiting'), [allBooks]); // the ones on this shelf
   const isAli = useAli();
   const onList = useListPage();
   const { night, bird } = useDay();
@@ -42,9 +44,12 @@ export default function App() {
   const putBack = useRef(null);                 // the book that was just put back
 
   const find = (id) => books.find((book) => book.id === id);
-  const nextLook = books.reduce((most, book) => Math.max(most, book.look), -1) + 1;
+  const nextLook = allBooks.reduce((most, book) => Math.max(most, book.look), -1) + 1;
   const [newLook, setNewLook] = useState(0);
   const covered = Boolean(open || hush || login); // while a box is open, nothing behind it can be reached
+
+  // The list shows every reason, so it asks for all of them.
+  useEffect(() => { if (onList) books.forEach((book) => askReasons(book.id)); }, [onList, books]);
 
   useEffect(() => {
     if (!notice) return;
@@ -64,6 +69,7 @@ export default function App() {
   async function openBook(id) {
     if (busy.current || open) return;
     busy.current = true;
+    askReasons(id); // they arrive while the book is still rising
     setLifted(id);
     await wait(300);
     busy.current = false;
@@ -108,13 +114,17 @@ export default function App() {
     if (!(await closeBook())) return;
     shelf.current?.slideToNext(); // follow the new book to the end of the shelf
     store.addBook(words, newLook).catch(saveFailed);
+    shelfSound(1600); // when the new book lands
   }
 
   /* ---------- Start right now ---------- */
 
   function startBook() {
     if (!isAli || busy.current || !open?.id) return;
-    setHush({ kind: 'start', id: open.id, title: "Really? You're starting it?", line: "That's amazing!", yes: 'Thanks' });
+    const full = allBooks.filter((book) => book.shelf === 'started').length >= TABLE_HOLDS;
+    setHush(full
+      ? { kind: 'full', id: open.id, title: 'Your table is full.', line: 'Finish one first.', yes: 'Alright' }
+      : { kind: 'start', id: open.id, title: "Really? You're starting it?", line: "That's amazing!", yes: 'Thanks' });
     closeBook({ keepLifted: true });
   }
 
@@ -122,13 +132,14 @@ export default function App() {
     if (!hush || hush.bye) return;
     setHush({ ...hush, bye: true });
     if (hush.kind === 'hello') Clock.rememberGreeting(hush.night);
+    if (hush.kind === 'full') setLifted(null);
     if (hush.kind === 'start') {
       const { id } = hush;
       if (changedMind) setLifted(null);
       else wait(450).then(() => {
         setTaken(id);
         setLifted(null);
-        store.takeBookAway(id).catch((error) => { setTaken(null); saveFailed(error); });
+        store.startBook(id).catch((error) => { setTaken(null); saveFailed(error); });
       });
     }
     await wait(780);
@@ -158,9 +169,9 @@ export default function App() {
       <Shelf ref={shelf} books={books} loaded={loaded} emptyText={emptyText} liftedId={liftedId} takenId={takenId} bird={bird} gone={onList} covered={covered} onOpen={openBook} />
       <SoundButton covered={covered} />
       <Scenery night={night} gone={onList} />
-      <ProjectList books={books} waiting={waiting} gone={!onList} covered={covered} />
+      <ProjectList books={books} reasons={reasons} waiting={waiting} gone={!onList} covered={covered} />
       {open && (!open.id || openedBook) && (
-        <OpenBook key={open.id ?? 'new'} book={openedBook} cover={coverOf(openedBook ? openedBook.look : newLook)} isAli={isAli} bye={open.bye} covered={Boolean(hush || login)}
+        <OpenBook key={open.id ?? 'new'} book={openedBook} reasons={reasons[open.id]} cover={coverOf(openedBook ? openedBook.look : newLook)} isAli={isAli} bye={open.bye} covered={Boolean(hush || login)}
           onClose={() => closeBook()} onStart={startBook} onAdd={addBook} onChange={(words) => store.changeBook(open.id, words).catch(saveFailed)} />
       )}
       {hush && <Hush title={hush.title} line={hush.line} yes={hush.yes} hasMaybe={hush.kind === 'hello'} bye={hush.bye} ready={!open} quiet={hush.kind === 'hello'} onEnd={endHush} />}
@@ -173,15 +184,18 @@ export default function App() {
 /* ---------- The books and the login, from Firebase ---------- */
 
 // One connection for the whole page. The two hooks below read from it.
-const live = { books: [], loaded: false, problem: '', isAli: false };
+const live = { books: [], reasons: {}, loaded: false, problem: '', isAli: false };
 const listeners = new Set();
 const tell = () => listeners.forEach((listener) => listener({ ...live }));
 
 function connect() {
-  if (!store.isSetUp) { Object.assign(live, { books: exampleBooks, loaded: true }); tell(); return () => {}; }
+  if (!store.isSetUp) {
+    Object.assign(live, { books: exampleBooks, reasons: Object.fromEntries(exampleBooks.map((book) => [book.id, book])), loaded: true });
+    tell();
+    return () => {};
+  }
   return store.connect({
     onBooks(list) {
-      if (live.loaded && list.length > live.books.length) shelfSound(1600); // when the new book lands
       Object.assign(live, { books: list, loaded: true, problem: '' });
       tell();
     },
@@ -196,6 +210,18 @@ function connect() {
   });
 }
 
+// A book's reasons are loaded the first time somebody wants to read them, and stay up to date after that.
+const asked = new Set();
+function askReasons(id) {
+  if (asked.has(id) || !store.isSetUp) return;
+  asked.add(id);
+  const keep = (answer) => { live.reasons = { ...live.reasons, [id]: answer }; tell(); };
+  store.watchReasons(id, keep, (error) => {
+    if (error.code !== 'offline') { console.error(error); asked.delete(id); }
+    keep({ failed: true });
+  });
+}
+
 function useLive() {
   const [state, setState] = useState(() => ({ ...live }));
   useEffect(() => {
@@ -207,13 +233,13 @@ function useLive() {
 }
 
 function useBooks() {
-  const { books, loaded, problem } = useLive();
+  const { books, reasons, loaded, problem } = useLive();
   useEffect(() => connect(), []);
   useEffect(() => { // the blank books fade into the real ones
     html.classList.toggle('loading', !loaded && !problem);
     html.classList.toggle('no-books', !loaded && Boolean(problem));
   }, [loaded, problem]);
-  return { books, loaded, problem };
+  return { books, reasons, loaded, problem };
 }
 
 function useAli() {

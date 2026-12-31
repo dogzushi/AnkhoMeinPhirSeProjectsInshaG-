@@ -1,33 +1,39 @@
-// The room around the books: morning and night, the flower, the bird, and dust in the air.
-const $ = (id) => document.getElementById(id);
-const flower = $('flower'), air = $('air');
-const stem = flower.querySelector('[data-stem]'), head = flower.querySelector('[data-head]'), heart = flower.querySelector('[data-heart]');
-const leaves = [...flower.querySelectorAll('[data-leaf]')], petals = [...flower.querySelectorAll('[data-petal]')];
+// The room around the books: light, haze, the flower, and dust in the air.
+import { useRef } from 'react';
+import FlowerDrawing from './FlowerDrawing.jsx';
+import { useFrame } from '../lib/motion.js';
 
-export let night = document.documentElement.classList.contains('night');
-let dusk = night ? 1 : 0; // 0 = full morning, 1 = full night, and it moves slowly between them
-$('nest').className = night ? 'in' : '';
-nameButton();
+export default function Scenery({ night, gone }) {
+  const air = useRef(null), flower = useRef(null);
+  const dusk = useRef(night ? 1 : 0); // 0 = full morning, 1 = full night, and it moves slowly between them
 
-export function setNight(value) {
-  if (value === night) return;
-  night = value;
-  document.documentElement.classList.toggle('night', night);
-  $('nest').className = night ? 'in' : 'out'; // the bird comes home, or flies away
-  nameButton();
-}
-function nameButton() { $('mode-text').textContent = night ? 'Light mode' : 'Dark mode'; }
+  useFrame((now, seconds, calm) => {
+    const target = night ? 1 : 0;
+    dusk.current = calm ? target : dusk.current + (target - dusk.current) * (1 - Math.exp(-seconds * 1.3));
+    drawFlower(flower.current, calm ? 0 : now / 1000, dusk.current);
+    drawAir(air.current, calm ? 0 : now / 1000, calm ? 0 : seconds, dusk.current);
+  });
 
-// Runs on every frame.
-export function moveScene(now, seconds, calm) {
-  const target = night ? 1 : 0;
-  dusk = calm ? target : dusk + (target - dusk) * (1 - Math.exp(-seconds * 1.3));
-  drawFlower(calm ? 0 : now / 1000);
-  drawAir(calm ? 0 : now / 1000, calm ? 0 : seconds);
+  return (
+    <>
+      <div aria-hidden="true">
+        <div className="light sun shade" />
+        <div className="light sun glow"><div className="beam" /></div>
+        <div className="light sun"><div className="haze" /></div>
+        <div className="light moon shade" />
+        <div className="light moon glow"><div className="beam" /></div>
+        <div className="light moon"><div className="haze" /></div>
+        <canvas id="air" ref={air} />
+      </div>
+      <svg id="flower" ref={flower} className={'page to-left' + (gone ? ' gone' : '')} aria-hidden="true" width="240" height="360" viewBox="0 0 240 360">
+        <FlowerDrawing />
+      </svg>
+    </>
+  );
 }
 
 // The stem is 20 short pieces. Each one leans a bit more than the one below it.
-function drawFlower(t) {
+function drawFlower(flower, t, dusk) {
   const wind = t ? (Math.sin(t * 1.1) * 0.5 + Math.sin(t * 1.9 + 1.3) * 0.28 + Math.sin(t * 0.43 + 0.6) * 0.45) * (1 - 0.6 * dusk) : 0;
   const pieces = 20, length = 214 / pieces;
   let x = 120, y = 296, lean = 0;
@@ -39,14 +45,14 @@ function drawFlower(t) {
     y -= Math.cos(lean) * length;
     points.push({ x, y, lean });
   }
-  stem.setAttribute('d', 'M' + points.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L'));
+  flower.querySelector('[data-stem]').setAttribute('d', 'M' + points.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join('L'));
   const put = (part, p, turn) => part.setAttribute('transform', `translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${(p.lean * 180 / Math.PI + turn).toFixed(1)})`);
-  leaves.forEach((leaf, i) => put(leaf, points[Math.round(leaf.dataset.leaf * pieces)], wind * 9 + (i ? 1 : -1) * dusk * 24));
-  put(head, points[pieces], wind * 6);
+  flower.querySelectorAll('[data-leaf]').forEach((leaf, i) => put(leaf, points[Math.round(leaf.dataset.leaf * pieces)], wind * 9 + (i ? 1 : -1) * dusk * 24));
+  put(flower.querySelector('[data-head]'), points[pieces], wind * 6);
   // At night the petals fold together.
   const shut = dusk * dusk * (3 - 2 * dusk);
-  petals.forEach((petal) => petal.setAttribute('transform', `rotate(${(petal.dataset.petal * (1 - 0.86 * shut)).toFixed(1)})`));
-  heart.setAttribute('r', (12 - 5 * shut).toFixed(1));
+  flower.querySelectorAll('[data-petal]').forEach((petal) => petal.setAttribute('transform', `rotate(${(petal.dataset.petal * (1 - 0.86 * shut)).toFixed(1)})`));
+  flower.querySelector('[data-heart]').setAttribute('r', (12 - 5 * shut).toFixed(1));
 }
 
 // Specks floating in the air: gold near the sun, pale blue near the moon.
@@ -72,7 +78,7 @@ function softDot(rgb) {
   return dot;
 }
 
-function drawAir(t, seconds) {
+function drawAir(air, t, seconds, dusk) {
   const w = air.clientWidth, h = air.clientHeight, sharp = Math.min(1.5, window.devicePixelRatio || 1);
   if (!w || !h) return;
   if (air.width !== Math.round(w * sharp) || air.height !== Math.round(h * sharp)) {

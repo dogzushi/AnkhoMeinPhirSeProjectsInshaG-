@@ -8,7 +8,6 @@
 const VOLUME = 0.7; // 0 = silent, 1 = louder
 const SAVED = 'next-projects-sound';
 
-const button = document.getElementById('sound');
 let on = wasOn();
 let night = document.documentElement.classList.contains('night');
 
@@ -21,24 +20,17 @@ function wasOn() {
 const between = (low, high) => low + Math.random() * (high - low);
 const audible = () => ctx !== null && on && ctx.state === 'running' && !document.hidden;
 
-/* ---------- The button ---------- */
+/* ---------- On and off (the button is in parts/SoundButton.jsx) ---------- */
 
-function nameButton() {
-  button.classList.toggle('off', !on);
-  button.setAttribute('aria-label', on ? 'Turn sounds off' : 'Turn sounds on');
-  button.title = on ? 'Sounds are on' : 'Sounds are off';
-}
-nameButton();
-
-button.addEventListener('click', () => {
-  on = !on;
+export const soundIsOn = () => on;
+export function setSound(value) {
+  on = value;
   try { localStorage.setItem(SAVED, on ? 'on' : 'off'); } catch (e) { /* it will just start on next time */ }
-  nameButton();
   if (on) wake();
   fade(master, on ? VOLUME : 0, on ? 0.8 : 0.3);
   // Once it has faded out, stop the sound maker completely, so it uses no power.
   setTimeout(() => { if (ctx && !on) ctx.suspend().catch(() => {}); }, 400);
-});
+}
 
 /* ---------- Waking up on the first click ---------- */
 
@@ -197,7 +189,7 @@ function cricket({ pitch, pan, loud, rest }) {
   setTimeout(chirp, between(300, 1500));
 }
 
-/* ---------- Used by app.js ---------- */
+/* ---------- Used by App.jsx ---------- */
 
 // The birds fade into crickets while the light changes.
 export function setSoundNight(value) {

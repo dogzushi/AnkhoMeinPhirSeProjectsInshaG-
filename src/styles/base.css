@@ -1,0 +1,62 @@
+/* ==========================================================
+   Next projects: the look of the room.
+   Morning colours are on html, night colours on html.night.
+   ========================================================== */
+
+html {
+  --bg: #EDEAE4;      --ink: #1F1F1F;     --soft: #333333;
+  --wood: #C6A084;    --edge: #A67F62;    --back: #DDC7B2;
+  --btn: #1F1F1F;     --btn-ink: #FFFFFF; --line: #8C7A66;
+  --rail: #CDBBA7;    --thumb: #B08D57;   --paper: #FBF7F1;
+  --add: #DABF9C;     --add-ink: #2B2118; --tip: #FFFAF2;
+  --head: #F3E9DD;    --rule: #DCCBB8;    --gold: #75572A;
+  --veil: rgba(51, 38, 27, .6);
+  --sheet: rgba(251, 247, 241, .9);
+  --row: rgba(176, 141, 87, .13);
+  --hush: rgba(250, 240, 226, .52);
+  --field: rgba(255, 255, 255, .82);
+  --wash: rgba(196, 152, 92, .14);
+  --glow: rgba(214, 164, 92, .18);
+  --blank: #E9DACA;   --blank-bar: #D3BDA6;
+  --shine: rgba(255, 246, 230, .6);
+  --title: 'Libre Baskerville', Georgia, serif;
+}
+html.night {
+  --bg: #34497A;      --ink: #EEF3FF;     --soft: #D3DEF7;
+  --wood: #6379AC;    --edge: #475C8E;    --back: #54699C;
+  --btn: #DCE6FA;     --btn-ink: #16223A; --line: #9FB3DE;
+  --rail: #54699C;    --thumb: #B4C7F0;   --paper: #DDE5F4;
+  --add: #A8BBE4;     --add-ink: #16223A; --tip: #22376F;
+  --head: #1D3064;    --rule: #40568F;    --gold: #B4C7F0;
+  --veil: rgba(8, 16, 38, .68);
+  --sheet: rgba(24, 40, 84, .86);
+  --row: rgba(180, 199, 240, .1);
+  --hush: rgba(16, 30, 70, .56);
+  --field: rgba(12, 24, 58, .7);
+  --wash: rgba(122, 156, 232, .16);
+  --glow: rgba(168, 194, 255, .17);
+  --blank: #7A8EBD;   --blank-bar: #5F75A8;
+  --shine: rgba(196, 214, 255, .3);
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); }
+button, input, textarea { font-family: Arial, Helvetica, sans-serif; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.unseen { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+html:not(.ali) .ali-only { display: none; }
+.group { display: flex; gap: 20px; }
+
+#room {
+  position: relative; height: 100vh; min-height: 620px; min-width: 1180px; overflow: hidden;
+  display: flex; flex-direction: column;
+  background-color: var(--bg); color: var(--soft);
+  font-family: Arial, Helvetica, sans-serif; font-size: 17px; line-height: 1.55;
+}
+
+/* Everything changes colour slowly between morning and night */
+#room, .lip, #rail, .board, #sheet, th, td, h2, p, label, .blurred, input, #only-ali {
+  transition: background-color 2.2s ease, color 2.2s ease, border-color 2.2s ease;
+}

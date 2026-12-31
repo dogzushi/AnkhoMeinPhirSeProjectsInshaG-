@@ -1,6 +1,6 @@
 // Morning or night, by the laptop's own clock.
-// This file loads first so the page opens in the right mode straight away.
-const Clock = {
+// The same two hours are also in index.html, so the page opens in the right light straight away.
+export const Clock = {
   MORNING: 6,   // light from 6 am
   EVENING: 18,  // dark from 6 pm
 
@@ -23,5 +23,3 @@ const Clock = {
   },
   key(night) { return 'next-projects-greeted-' + (night ? 'night' : 'morning'); }
 };
-window.Clock = Clock;
-document.documentElement.classList.toggle('night', Clock.isNight());

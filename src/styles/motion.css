@@ -1,0 +1,21 @@
+/* ---------- Animations ---------- */
+@keyframes flicker { 0%, 100% { opacity: 1 } 22% { opacity: .84 } 40% { opacity: .95 } 64% { opacity: .8 } 82% { opacity: .93 } }
+@keyframes shine { 55%, 100% { transform: translateX(100%) } }
+@keyframes breathing { 50% { opacity: .5 } }
+@keyframes appear { from { opacity: 0 } }
+@keyframes vanish { from { opacity: 1 } to { opacity: 0 } }
+@keyframes unfold { from { transform: rotateY(-92deg) } }
+@keyframes rise { from { opacity: 0; transform: translateY(90px) scale(.94) } }
+@keyframes sink { to { opacity: 0; transform: translateY(190px) scale(.86) } }
+@keyframes flapIn { from { transform: scaleY(1) } to { transform: scaleY(-.65) } }
+@keyframes flapOut { from { transform: scaleY(1.05) } to { transform: scaleY(-.75) } }
+@keyframes breathe { to { transform: scaleY(1.05) } }
+@keyframes drift { from { transform: translateX(-14px) } to { transform: translateX(18px) } }
+/* The bird's path across the room, point by point */
+@keyframes flyIn{0%{transform:translate(66.0vw,-66.0vh) scale(0.62);opacity:0}6.25%{transform:translate(57.5vw,-53.5vh) scale(0.66);opacity:1}12.5%{transform:translate(49.5vw,-45.6vh) scale(0.70);opacity:1}18.75%{transform:translate(42.0vw,-40.8vh) scale(0.74);opacity:1}25%{transform:translate(35.3vw,-37.8vh) scale(0.77);opacity:1}31.25%{transform:translate(29.2vw,-35.5vh) scale(0.81);opacity:1}37.5%{transform:translate(23.7vw,-33.3vh) scale(0.84);opacity:1}43.75%{transform:translate(18.9vw,-30.9vh) scale(0.87);opacity:1}50%{transform:translate(14.7vw,-27.9vh) scale(0.89);opacity:1}56.25%{transform:translate(11.2vw,-24.2vh) scale(0.91);opacity:1}62.5%{transform:translate(8.2vw,-20.1vh) scale(0.93);opacity:1}68.75%{transform:translate(5.7vw,-15.7vh) scale(0.95);opacity:1}75%{transform:translate(3.7vw,-11.2vh) scale(0.97);opacity:1}81.25%{transform:translate(2.1vw,-7.1vh) scale(0.98);opacity:1}87.5%{transform:translate(1.0vw,-3.6vh) scale(0.99);opacity:1}93.75%{transform:translate(0.3vw,-1.0vh) scale(1.00);opacity:1}100%{transform:translate(0.0vw,0.0vh) scale(1.00);opacity:0}}
+@keyframes flyOut{0%{transform:translate(0.0vw,0.0vh) scale(1.00);opacity:1}6.25%{transform:translate(0.4vw,-1.6vh) scale(0.99);opacity:1}12.5%{transform:translate(1.2vw,-4.2vh) scale(0.98);opacity:1}18.75%{transform:translate(2.4vw,-7.4vh) scale(0.97);opacity:1}25%{transform:translate(4.1vw,-10.6vh) scale(0.95);opacity:1}31.25%{transform:translate(6.3vw,-13.9vh) scale(0.93);opacity:1}37.5%{transform:translate(9.2vw,-17.0vh) scale(0.91);opacity:1}43.75%{transform:translate(12.7vw,-19.9vh) scale(0.89);opacity:1}50%{transform:translate(17.0vw,-22.7vh) scale(0.87);opacity:1}56.25%{transform:translate(22.0vw,-25.5vh) scale(0.84);opacity:1}62.5%{transform:translate(28.0vw,-28.5vh) scale(0.81);opacity:1}68.75%{transform:translate(34.9vw,-32.0vh) scale(0.78);opacity:1}75%{transform:translate(42.7vw,-36.4vh) scale(0.75);opacity:1}81.25%{transform:translate(51.5vw,-42.2vh) scale(0.72);opacity:1}87.5%{transform:translate(61.3vw,-49.9vh) scale(0.69);opacity:1}93.75%{transform:translate(72.1vw,-60.2vh) scale(0.66);opacity:1}100%{transform:translate(84.0vw,-74.0vh) scale(0.62);opacity:0}}
+
+/* For people who ask their computer for less motion */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

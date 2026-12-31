@@ -1,0 +1,6 @@
+/* ---------- Sound button ---------- */
+/* Same row and same look as the arrows, but it stays on both pages */
+#sound { position: absolute; z-index: 5; right: 64px; bottom: 18px; }
+#sound path { transition: opacity .4s ease; }
+#sound .cross, #sound.off .waves { opacity: 0; }
+#sound.off .cross { opacity: 1; }

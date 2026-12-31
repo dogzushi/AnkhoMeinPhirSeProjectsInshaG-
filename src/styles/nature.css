@@ -1,0 +1,24 @@
+/* ---------- Flower, nest and bird ---------- */
+#flower { position: absolute; right: 14px; bottom: 108px; z-index: 4; overflow: visible; pointer-events: none; }
+#flower.page { transition: filter 2.4s ease, opacity .6s ease, translate .8s ease, visibility 0s; }
+#flower.page.gone { transition: filter 2.4s ease, opacity .5s ease, translate .8s ease, visibility 0s .5s; }
+.night #flower { filter: brightness(.66) saturate(.75); }
+.cast { transform: translateX(-24px); transition: transform 2.6s ease; }
+.night .cast { transform: translateX(24px); }
+
+#nest { position: absolute; left: 6px; bottom: 26px; width: 220px; height: 130px; pointer-events: none; }
+#nest svg { overflow: visible; }
+.nest-layer { position: absolute; inset: 0; }
+.sleeper { position: absolute; left: 50px; top: 4px; opacity: 0; }
+.flyer { position: absolute; left: 62px; top: 0; width: 96px; height: 70px; opacity: 0; }
+.face { width: 96px; height: 70px; }
+.wing { transform-origin: 46px 36px; }
+.breath { transform-origin: 60px 74px; animation: breathe 2.6s ease-in-out infinite alternate; }
+/* .in = the bird comes home, .out = the bird leaves */
+.in .flyer { animation: flyIn 3.4s 1s linear forwards; }
+.in .wing { animation: flapIn .17s ease-in-out infinite alternate; }
+.in .sleeper { opacity: 1; animation: appear .5s 4.2s ease-out backwards; }
+.out .flyer { animation: flyOut 3s .7s linear forwards; }
+.out .wing { animation: flapOut .15s ease-in-out infinite alternate; }
+.out .face { transform: scaleX(-1); }
+.out .sleeper { animation: vanish .35s .55s ease-in backwards; }

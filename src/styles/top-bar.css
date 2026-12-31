@@ -1,0 +1,21 @@
+/* ---------- Top bar ---------- */
+#bar { position: relative; z-index: 5; padding: 24px 64px 22px; display: flex; align-items: center; justify-content: space-between; gap: 32px; }
+#add { height: 50px; padding: 0 26px; font-size: 17px; font-weight: 700; color: var(--add-ink); background-color: var(--add); border: 0; border-radius: 4px; }
+#add-wrap { position: relative; }
+#add[aria-disabled=true] { cursor: not-allowed; }
+
+/* For visitors: a slow candle flicker and a small message */
+html:not(.ali) #add-wrap:hover #add, html:not(.ali) #add:focus-visible { animation: flicker 3.2s ease-in-out infinite; }
+#only-ali {
+  position: absolute; left: 0; top: 62px; padding: 12px 20px; white-space: nowrap; font-size: 16px; line-height: 1.4;
+  color: var(--ink); background-color: var(--tip); border-radius: 22px; box-shadow: 0 8px 22px rgba(31, 20, 10, .28);
+  opacity: 0; visibility: hidden; translate: 0 -6px;
+  transition: opacity .25s ease, translate .25s ease, visibility 0s .25s;
+}
+html:not(.ali) #add-wrap:hover #only-ali, html:not(.ali) #add:focus-visible + #only-ali {
+  opacity: 1; visibility: visible; translate: none; transition: opacity .25s ease, translate .25s ease;
+}
+.mode-icons { position: relative; width: 26px; height: 26px; }
+.mode-icons svg { position: absolute; inset: 0; transition: opacity .8s ease, transform 1.2s ease; }
+.moon-icon, .night .sun-icon { opacity: 0; transform: rotate(-90deg); }
+.night .moon-icon { opacity: 1; transform: none; }

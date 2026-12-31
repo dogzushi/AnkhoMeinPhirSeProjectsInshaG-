@@ -1,5 +1,5 @@
 // Puts the room together: which page is showing, which book is open, and who is here.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import TopBar from './parts/TopBar.jsx';
 import Shelf from './parts/Shelf.jsx';
 import Scenery from './parts/Scenery.jsx';
@@ -11,6 +11,7 @@ import Login from './parts/Login.jsx';
 import * as store from './lib/store.js';
 import { exampleBooks } from './lib/example-books.js';
 import { Clock } from './lib/clock.js';
+import { lightAt } from './lib/light.js';
 import { coverOf } from './lib/marks.js';
 import { isCalm, wait } from './lib/motion.js';
 import { pageSound, setSoundNight, shelfSound } from './lib/sounds.js';
@@ -19,7 +20,7 @@ const html = document.documentElement;
 
 function greeting(night) {
   if (Clock.wasGreeted(night)) return null;
-  const part = night ? 'tonight' : new Date().getHours() < 12 ? 'this morning' : 'this afternoon';
+  const part = night ? 'tonight' : Clock.hour() < 12 ? 'this morning' : 'this afternoon';
   return {
     kind: 'hello', night, title: `Looking at the books ${part}?`, yes: 'Yeah, planning',
     line: night ? 'Maybe tomorrow you can start one of the ones in the back.' : 'Maybe one of these days you can start the ones in the back.'
@@ -30,7 +31,7 @@ export default function App() {
   const { books, loaded, problem } = useBooks();
   const isAli = useAli();
   const onList = useListPage();
-  const { night, bird, setNight } = useNight();
+  const { night, bird } = useDay();
   const [open, setOpen] = useState(null);       // { id, bye }: the open book (id is null for a new one), or null
   const [hush, setHush] = useState(() => greeting(Clock.isNight())); // the blurred message, or null
   const [login, setLogin] = useState(null);     // { bye }, or null
@@ -152,8 +153,8 @@ export default function App() {
 
   return (
     <div id="room">
-      <TopBar onList={onList} isAli={isAli} night={night} covered={covered}
-        onPage={() => { location.hash = onList ? '' : 'list'; }} onAdd={newBook} onAli={clickAli} onMode={() => setNight(!night)} />
+      <TopBar onList={onList} isAli={isAli} covered={covered}
+        onPage={() => { location.hash = onList ? '' : 'list'; }} onAdd={newBook} onAli={clickAli} />
       <Shelf ref={shelf} books={books} loaded={loaded} emptyText={emptyText} liftedId={liftedId} takenId={takenId} bird={bird} gone={onList} covered={covered} onOpen={openBook} />
       <SoundButton covered={covered} />
       <Scenery night={night} gone={onList} />
@@ -234,23 +235,28 @@ function useListPage() {
   return onList;
 }
 
-/* ---------- Morning and night ---------- */
+/* ---------- The light of the day ---------- */
+// The light moves a little all day long. At 6 am and 6 pm the room turns from night to day and back.
 
-function useNight() {
-  const [night, set] = useState(Clock.isNight);
-  const [bird, setBird] = useState(night ? 'in' : '');
-  const setNight = useCallback((value) => { set(value); setBird(value ? 'in' : 'out'); }, []); // it comes home, or flies away
+function useDay() {
+  const [night, setNight] = useState(() => Clock.isNight());
+  const [bird, setBird] = useState(night ? 'in' : ''); // 'in' = asleep in the nest, 'out' = flying away
+  const was = useRef(night);
 
+  useLayoutEffect(() => {
+    const look = () => {
+      Object.entries(lightAt(Clock.hour())).forEach(([name, value]) => html.style.setProperty(name, value));
+      const now = Clock.isNight();
+      if (now === was.current) return;
+      was.current = now;
+      setNight(now);
+      setBird(now ? 'in' : 'out');
+    };
+    look();
+    const timer = setInterval(look, 20 * 1000);
+    document.addEventListener('visibilitychange', look); // right away when you come back to the tab
+    return () => { clearInterval(timer); document.removeEventListener('visibilitychange', look); };
+  }, []);
   useEffect(() => { html.classList.toggle('night', night); setSoundNight(night); }, [night]);
-  // If the page stays open past 6 am or 6 pm, the room changes by itself.
-  useEffect(() => {
-    let said = Clock.isNight();
-    const timer = setInterval(() => {
-      if (Clock.isNight() === said) return;
-      said = !said;
-      setNight(said);
-    }, 30 * 1000);
-    return () => clearInterval(timer);
-  }, [setNight]);
-  return { night, bird, setNight };
+  return { night, bird };
 }

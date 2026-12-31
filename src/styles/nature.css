@@ -1,7 +1,7 @@
 /* ---------- Flower, nest and bird ---------- */
 #flower { position: absolute; right: 14px; bottom: 108px; z-index: 4; overflow: visible; pointer-events: none; }
-#flower.page { transition: filter 2.4s ease, opacity .6s ease, translate .8s ease, visibility 0s; }
-#flower.page.gone { transition: filter 2.4s ease, opacity .5s ease, translate .8s ease, visibility 0s .5s; }
+#flower.page { transition: filter var(--slow) ease, opacity .6s ease, translate .8s ease, visibility 0s; }
+#flower.page.gone { transition: filter var(--slow) ease, opacity .5s ease, translate .8s ease, visibility 0s .5s; }
 .night #flower { filter: brightness(.66) saturate(.75); }
 .cast { transform: translateX(-24px); transition: transform 2.6s ease; }
 .night .cast { transform: translateX(24px); }

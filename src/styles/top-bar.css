@@ -15,7 +15,3 @@ html:not(.ali) #add-wrap:hover #add, html:not(.ali) #add:focus-visible { animati
 html:not(.ali) #add-wrap:hover #only-ali, html:not(.ali) #add:focus-visible + #only-ali {
   opacity: 1; visibility: visible; translate: none; transition: opacity .25s ease, translate .25s ease;
 }
-.mode-icons { position: relative; width: 26px; height: 26px; }
-.mode-icons svg { position: absolute; inset: 0; transition: opacity .8s ease, transform 1.2s ease; }
-.moon-icon, .night .sun-icon { opacity: 0; transform: rotate(-90deg); }
-.night .moon-icon { opacity: 1; transform: none; }

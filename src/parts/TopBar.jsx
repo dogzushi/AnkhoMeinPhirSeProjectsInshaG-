@@ -1,6 +1,6 @@
-import { ListIcon, ShelfIcon, SunAndMoon } from './Icons.jsx';
+import { ListIcon, ShelfIcon } from './Icons.jsx';
 
-export default function TopBar({ onList, isAli, night, covered, onPage, onAdd, onAli, onMode }) {
+export default function TopBar({ onList, isAli, covered, onPage, onAdd, onAli }) {
   return (
     <header id="bar" inert={covered}>
       <h1 className="unseen">Next projects</h1>
@@ -16,13 +16,7 @@ export default function TopBar({ onList, isAli, night, covered, onPage, onAdd, o
           </div>
         )}
       </div>
-      <div className="group">
-        <button type="button" id="ali" className="line-button" onClick={onAli}>{isAli ? 'Log out' : 'Ali?'}</button>
-        <button type="button" id="mode" className="line-button" onClick={onMode}>
-          <SunAndMoon />
-          <span>{night ? 'Light mode' : 'Dark mode'}</span>
-        </button>
-      </div>
+      <button type="button" id="ali" className="line-button" onClick={onAli}>{isAli ? 'Log out' : 'Ali?'}</button>
     </header>
   );
 }

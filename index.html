@@ -11,7 +11,8 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:wght@400;700&display=swap">
 <script>
   // Runs before anything is drawn, so the room never flashes the wrong light.
-  var hour = new Date().getHours();
+  var hour = parseFloat(new URLSearchParams(location.search).get('time'));
+  if (!(hour >= 0 && hour < 24)) hour = new Date().getHours();
   document.documentElement.classList.toggle('night', hour < 6 || hour >= 18);
 </script>
 </head>

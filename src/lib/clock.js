@@ -1,11 +1,21 @@
-// Morning or night, by the laptop's own clock.
+// What time it is, by the visitor's own clock.
 // The same two hours are also in index.html, so the page opens in the right light straight away.
+//
+// Only for testing: add ?time=17.5 to the address to see the room at half past five.
+const pretend = parseFloat(new URLSearchParams(location.search).get('time'));
+
 export const Clock = {
   MORNING: 6,   // light from 6 am
   EVENING: 18,  // dark from 6 pm
 
+  // The hour with its minutes: 17.5 is half past five.
+  hour() {
+    if (pretend >= 0 && pretend < 24) return pretend;
+    const now = new Date();
+    return now.getHours() + now.getMinutes() / 60;
+  },
   isNight() {
-    const hour = new Date().getHours();
+    const hour = Clock.hour();
     return hour < Clock.MORNING || hour >= Clock.EVENING;
   },
 

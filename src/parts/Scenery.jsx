@@ -23,6 +23,8 @@ export default function Scenery({ night, gone }) {
         <div className="light moon shade" />
         <div className="light moon glow"><div className="beam" /></div>
         <div className="light moon"><div className="haze" /></div>
+        <div className="light dusk" />
+        <div className="light tint" />
         <canvas id="air" ref={air} />
       </div>
       <svg id="flower" ref={flower} className={'page to-left' + (gone ? ' gone' : '')} aria-hidden="true" width="240" height="360" viewBox="0 0 240 360">

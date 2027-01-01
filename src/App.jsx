@@ -64,6 +64,10 @@ export default function App() {
     putBack.current = null;
   }, [covered]);
 
+  // The open book can go away, for example when Ali logs out in another tab.
+  const lost = Boolean(loaded && open?.id && !find(open.id));
+  useEffect(() => { if (lost) { setOpen(null); setLifted(null); } }, [lost]);
+
   /* ---------- Opening and closing a book ---------- */
 
   async function openBook(id) {
@@ -106,7 +110,7 @@ export default function App() {
   function saveFailed(error) {
     console.error(error);
     setNotice(error.code === 'permission-denied'
-      ? "Firebase didn't allow that. Check the UID in firestore.rules."
+      ? "Firebase didn't allow that. Check that firestore.rules is published."
       : "That didn't save. Check your internet and try again.");
   }
 
@@ -199,7 +203,14 @@ function connect() {
       Object.assign(live, { books: list, loaded: true, problem: '' });
       tell();
     },
-    onAli(isAli) { live.isAli = isAli; tell(); },
+    onAli(isAli) {
+      live.isAli = isAli;
+      if (!isAli) { // hidden books and their words leave the moment he logs out
+        live.books.filter((book) => book.hidden).forEach((book) => forgetReasons(book.id));
+        live.books = live.books.filter((book) => !book.hidden);
+      }
+      tell();
+    },
     onError(error) {
       console.error(error);
       live.problem = error.code === 'permission-denied'
@@ -211,15 +222,20 @@ function connect() {
 }
 
 // A book's reasons are loaded the first time somebody wants to read them, and stay up to date after that.
-const asked = new Set();
+const asked = new Map(); // book id -> how to stop listening to it
 function askReasons(id) {
   if (asked.has(id) || !store.isSetUp) return;
-  asked.add(id);
   const keep = (answer) => { live.reasons = { ...live.reasons, [id]: answer }; tell(); };
-  store.watchReasons(id, keep, (error) => {
+  if (live.reasons[id]?.failed) keep(undefined); // trying again
+  asked.set(id, store.watchReasons(id, keep, (error) => {
     if (error.code !== 'offline') { console.error(error); asked.delete(id); }
     keep({ failed: true });
-  });
+  }));
+}
+function forgetReasons(id) {
+  asked.get(id)?.();
+  asked.delete(id);
+  live.reasons = { ...live.reasons, [id]: undefined };
 }
 
 function useLive() {

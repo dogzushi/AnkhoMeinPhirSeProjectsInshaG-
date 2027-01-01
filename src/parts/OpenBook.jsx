@@ -1,10 +1,11 @@
 // An open book: read it, or write in it. book is null for a new one.
 import { useEffect, useRef, useState } from 'react';
+import { LockIcon } from './Icons.jsx';
 import Reason from './Reason.jsx';
 import { clockTime, longDate, waitingFor } from '../lib/dates.js';
 
-const wordsOf = (book, reasons) => ({ name: book?.name ?? '', notYet: reasons?.notYet ?? '', why: reasons?.why ?? '' });
-const trimmed = (words) => ({ name: words.name.trim(), notYet: words.notYet.trim(), why: words.why.trim() });
+const wordsOf = (book, reasons) => ({ name: book?.name ?? '', notYet: reasons?.notYet ?? '', why: reasons?.why ?? '', hidden: book?.hidden ?? false });
+const trimmed = (words) => ({ name: words.name.trim(), notYet: words.notYet.trim(), why: words.why.trim(), hidden: words.hidden });
 const same = (a, b) => JSON.stringify(trimmed(a)) === JSON.stringify(trimmed(b));
 
 export default function OpenBook({ book, reasons, cover, isAli, bye, covered, onClose, onStart, onChange, onAdd }) {
@@ -40,6 +41,13 @@ export default function OpenBook({ book, reasons, cover, isAli, bye, covered, on
                 <label htmlFor="name">Project name</label>
                 <input id="name" ref={nameBox} type="text" maxLength="120" autoComplete="off" value={words.name} onChange={set('name')} />
               </div>
+              <fieldset id="who">
+                <legend>Who can see it?</legend>
+                <div className="choices">
+                  <label><input type="radio" name="who" checked={!words.hidden} onChange={() => setWords({ ...words, hidden: false })} /><span>Everyone</span></label>
+                  <label><input type="radio" name="who" checked={words.hidden} onChange={() => setWords({ ...words, hidden: true })} /><span><LockIcon />Only me</span></label>
+                </div>
+              </fieldset>
               <p id="stamp">{book ? `Added ${longDate(book)} at ${clockTime(book)}` : 'The date and time are stamped when you put it on the shelf.'}</p>
             </>
           ) : (
@@ -48,6 +56,7 @@ export default function OpenBook({ book, reasons, cover, isAli, bye, covered, on
               <div>
                 <div id="read-waiting">Waiting {waitingFor(book)}</div>
                 <div id="read-added">{`Added ${longDate(book)}\nat ${clockTime(book)}`}</div>
+                {book.hidden && <div className="only-me"><LockIcon />Only you can see this</div>}
               </div>
             </>
           )}

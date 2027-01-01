@@ -2,7 +2,7 @@
 // No other file knows about Firebase, so if the database ever changes, only this file does.
 //
 // Each person has a locker (firestore.rules shows the whole plan):
-//   users/{uid}/books/{book}                  what the shelf needs: name, look, shelf and dates
+//   users/{uid}/books/{book}                  what the shelf needs: name, look, shelf, dates, and hidden
 //   users/{uid}/books/{book}/pages/reasons    the two answers, loaded only when somebody wants to read them
 import { firebaseConfig, aliUid } from './firebase-config.js';
 
@@ -18,6 +18,7 @@ const bookAt = (id) => F.doc(booksOf(), id);
 const reasonsOf = (id) => F.doc(booksOf(), id, 'pages', 'reasons');
 
 // onBooks(list) runs now and again every time a book changes.
+// Ali gets every book. Visitors only get the ones that are not hidden.
 // onAli(true or false) runs when Ali logs in or out.
 // Gives back a function that stops listening.
 export function connect({ onBooks, onAli, onError }) {
@@ -41,23 +42,42 @@ export function connect({ onBooks, onAli, onError }) {
       return;
     }
 
+    let stopBooks = () => {};
+    stops.push(() => stopBooks());
+    const listen = (isAli) => {
+      stopBooks();
+      const wanted = isAli ? booksOf() : F.query(booksOf(), F.where('hidden', '==', false));
+      stopBooks = F.onSnapshot(wanted, { includeMetadataChanges: true }, (snapshot) => {
+        // Empty, but only because Firebase has not been reached yet
+        if (snapshot.empty && snapshot.metadata.fromCache) { onError({ code: 'offline' }); return; }
+        if (isAli && !snapshot.metadata.fromCache) markPublic(snapshot.docs, onError);
+        onBooks(snapshot.docs.map((doc) => {
+          const data = doc.data({ serverTimestamps: 'estimate' });
+          return { id: doc.id, name: data.name, look: data.look, shelf: data.shelf, hidden: data.hidden === true, at: data.addedAt.toMillis() };
+        }).sort((a, b) => a.at - b.at));
+      }, onError);
+    };
+
     stops.push(A.onAuthStateChanged(auth, (user) => {
       const isAli = user !== null && user.uid === aliUid;
       onAli(isAli);
+      listen(isAli);
       if (isAli) moveIn().catch((error) => { if (error.code !== 'unavailable') onError(error); }); // offline: next time
     }));
-
-    stops.push(F.onSnapshot(F.query(booksOf(), F.orderBy('addedAt')), { includeMetadataChanges: true }, (snapshot) => {
-      // Empty, but only because Firebase has not been reached yet
-      if (snapshot.empty && snapshot.metadata.fromCache) { onError({ code: 'offline' }); return; }
-      onBooks(snapshot.docs.map((doc) => {
-        const data = doc.data({ serverTimestamps: 'estimate' });
-        return { id: doc.id, name: data.name, look: data.look, shelf: data.shelf, at: data.addedAt.toMillis() };
-      }));
-    }, onError));
   })();
 
   return () => { stopped = true; stops.forEach((stop) => stop()); };
+}
+
+// Books from before hiding was possible don't say whether they are hidden. They were public, so they stay public.
+let marked = false;
+function markPublic(docs, onError) {
+  const unmarked = docs.filter((doc) => doc.data().hidden === undefined);
+  if (marked || !unmarked.length) return;
+  marked = true;
+  const batch = F.writeBatch(db);
+  unmarked.forEach((doc) => batch.update(doc.ref, { hidden: false }));
+  batch.commit().catch(onError);
 }
 
 // Copies the books of the first version into the locker, once. The old ones stay where they are.
@@ -70,7 +90,7 @@ async function moveIn() {
     all.set(locker(), { name: 'Ali', joined: F.serverTimestamp() });
     old.forEach((doc) => {
       const { name, look, addedAt, notYet, why } = doc.data();
-      all.set(bookAt(doc.id), { name, look, addedAt, shelf: 'waiting' });
+      all.set(bookAt(doc.id), { name, look, addedAt, shelf: 'waiting', hidden: false });
       all.set(reasonsOf(doc.id), { notYet, why });
     });
   });
@@ -88,17 +108,17 @@ export function watchReasons(id, onReasons, onError) {
 /* ---------- Changing the books ---------- */
 // A batch saves everything in it together, or nothing.
 
-// words is { name, notYet, why }. Firebase stamps the time itself.
-export async function addBook({ name, notYet, why }, look) {
+// words is { name, notYet, why, hidden }. Firebase stamps the time itself.
+export async function addBook({ name, notYet, why, hidden }, look) {
   const batch = F.writeBatch(db), book = F.doc(booksOf());
-  batch.set(book, { name, look, shelf: 'waiting', addedAt: F.serverTimestamp() });
+  batch.set(book, { name, look, hidden, shelf: 'waiting', addedAt: F.serverTimestamp() });
   batch.set(reasonsOf(book.id), { notYet, why });
   return batch.commit();
 }
 
-export async function changeBook(id, { name, notYet, why }) {
+export async function changeBook(id, { name, notYet, why, hidden }) {
   const batch = F.writeBatch(db);
-  batch.update(bookAt(id), { name });
+  batch.update(bookAt(id), { name, hidden });
   batch.set(reasonsOf(id), { notYet, why }, { merge: true });
   return batch.commit();
 }

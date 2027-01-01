@@ -20,3 +20,15 @@
 #stamp { margin: 0; }
 #book-buttons { width: 1140px; display: flex; justify-content: space-between; gap: 16px; }
 #book-buttons .group { gap: 12px; }
+
+/* Who can see it? */
+#who { margin: 0; padding: 0; border: 0; min-width: 0; }
+#who legend { padding: 0; font-family: var(--title); font-weight: 700; font-size: 22px; line-height: 1.4; color: #1F1F1F; }
+.choices { margin-top: 14px; display: flex; gap: 10px; }
+.choices label { position: relative; flex: 1; font-family: inherit; font-size: 17px; font-weight: 400; cursor: pointer; }
+.choices input { position: absolute; inset: 0; height: 100%; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+.choices span { height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px; background: #FFFFFF; border: 1px solid #8C7A66; border-radius: 4px; }
+.choices input:checked + span { background: #1F1F1F; border-color: #1F1F1F; color: #FFFFFF; font-weight: 700; }
+.choices input:focus-visible + span { outline: 3px solid #1F1F1F; outline-offset: 3px; }
+.only-me { margin-top: 10px; display: flex; align-items: center; gap: 8px; }
+tbody th .only-me { margin-top: 6px; font-family: Arial, Helvetica, sans-serif; font-weight: 400; font-size: 15px; }

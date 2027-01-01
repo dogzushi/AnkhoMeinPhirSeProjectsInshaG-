@@ -1,4 +1,5 @@
 // The second page: every project in a table.
+import { LockIcon } from './Icons.jsx';
 import Reason from './Reason.jsx';
 import { clockTime, longDate, waitingFor } from '../lib/dates.js';
 
@@ -33,7 +34,7 @@ function Row({ book, reasons }) {
   const time = waitingFor(book);
   return (
     <tr>
-      <th scope="row">{book.name}</th>
+      <th scope="row">{book.name}{book.hidden && <span className="only-me"><LockIcon />Only you</span>}</th>
       <td>{time[0].toUpperCase() + time.slice(1)}</td>
       <td><div>{longDate(book)}</div><div>{clockTime(book)}</div></td>
       <td><Reason of={reasons} which="notYet" /></td>

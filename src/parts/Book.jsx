@@ -1,5 +1,6 @@
 // One book on the shelf, seen from its spine.
 import { memo } from 'react';
+import { LockIcon } from './Icons.jsx';
 import { lookOf } from '../lib/marks.js';
 
 function Book({ book, lifted, taken, leaving, spineRef, onFocus, onOpen }) {
@@ -11,6 +12,7 @@ function Book({ book, lifted, taken, leaving, spineRef, onFocus, onOpen }) {
       style={{ width: look.width, height: look.height, background: look.cover, color: look.ink }}>
       <span className="band" />
       <span className="spine-name" style={{ fontSize: look.textSize }}>{book.name}</span>
+      {book.hidden && <span className="spine-lock" title="Only you can see this book"><LockIcon /><span className="unseen">Only you can see this book</span></span>}
       <svg className="marks" aria-hidden="true" viewBox="0 0 100 400" preserveAspectRatio="none" fill="none">
         <path className="crack-light" d={look.cracks} stroke={look.crackLight} strokeWidth="1.1" {...line} transform="translate(0.9 1)" opacity="0.55" />
         <path className="crack-dark" d={look.cracks} stroke={look.crackDark} strokeWidth="1.2" {...line} opacity="0.8" />

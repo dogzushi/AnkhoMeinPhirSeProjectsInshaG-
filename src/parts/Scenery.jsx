@@ -2,12 +2,14 @@
 import { useRef } from 'react';
 import FlowerDrawing from './FlowerDrawing.jsx';
 import { useFrame } from '../lib/motion.js';
+import { softDot } from '../lib/soft-dot.js';
 
-export default function Scenery({ night, gone }) {
+export default function Scenery({ night, gone, here }) {
   const air = useRef(null), flower = useRef(null);
   const dusk = useRef(night ? 1 : 0); // 0 = full morning, 1 = full night, and it moves slowly between them
 
   useFrame((now, seconds, calm) => {
+    if (!here) return; // at the table, nobody sees this
     const target = night ? 1 : 0;
     dusk.current = calm ? target : dusk.current + (target - dusk.current) * (1 - Math.exp(-seconds * 1.3));
     drawFlower(flower.current, calm ? 0 : now / 1000, dusk.current);
@@ -67,18 +69,6 @@ const specks = Array.from({ length: 84 }, () => ({
   shine: 0.35 + Math.random() * 0.65
 }));
 const gold = softDot('255,246,214'), blue = softDot('214,229,255');
-
-function softDot(rgb) {
-  const dot = document.createElement('canvas');
-  dot.width = dot.height = 32;
-  const pen = dot.getContext('2d'), fade = pen.createRadialGradient(16, 16, 0, 16, 16, 16);
-  fade.addColorStop(0, `rgba(${rgb},1)`);
-  fade.addColorStop(0.35, `rgba(${rgb},.55)`);
-  fade.addColorStop(1, `rgba(${rgb},0)`);
-  pen.fillStyle = fade;
-  pen.fillRect(0, 0, 32, 32);
-  return dot;
-}
 
 function drawAir(air, t, seconds, dusk) {
   const w = air.clientWidth, h = air.clientHeight, sharp = Math.min(1.5, window.devicePixelRatio || 1);

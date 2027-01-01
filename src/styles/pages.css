@@ -1,5 +1,12 @@
-/* ---------- Moving between the shelf and the list ---------- */
+/* ---------- Moving between the places ---------- */
 .page { transition: opacity .7s ease, translate .8s cubic-bezier(.3, .05, .2, 1), visibility 0s; }
 .page.gone { opacity: 0; visibility: hidden; transition: opacity .5s ease, translate .8s cubic-bezier(.3, .05, .2, 1), visibility 0s .5s; }
 .to-left.gone { translate: -60px 0; }
 .to-right.gone { translate: 60px 0; }
+
+/* The wall (shelf and list) and the table slide up and down past each other */
+.scene { position: absolute; inset: 0; isolation: isolate; transition: opacity .7s ease, translate .8s cubic-bezier(.3, .05, .2, 1), visibility 0s; }
+.scene.away { visibility: hidden; transition: opacity .6s ease, translate .8s cubic-bezier(.3, .05, .2, 1), visibility 0s .8s; }
+#wall { display: flex; flex-direction: column; background-color: var(--bg); transition-property: opacity, translate, visibility, background-color; }
+#wall.away { translate: 0 -44px; }
+#table.away { translate: 0 60px; opacity: 0; }

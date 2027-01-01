@@ -24,21 +24,28 @@ const LIGHT = [
   [24, 104, 60, 118, [255, 170, 150], [255, 196, 180], [255, 214, 200], 0, 1, 1, [255, 160, 150], 0, [60, 60, 130, 0], [60, 60, 130, 0]]
 ];
 
+// The paper on the table takes the colour of the light too: hour, then its colour.
+const PAPER = [[0, [226, 214, 226]], [6, [238, 224, 224]], [7.2, [246, 236, 226]], [8.4, [251, 247, 241]], [12.5, [255, 253, 249]], [14.6, [253, 248, 238]], [16.4, [250, 234, 206]], [17.4, [240, 209, 186]], [18, [216, 184, 182]], [24, [216, 184, 182]]];
+
 const between = (a, b, k) => (Array.isArray(a) ? a.map((value, i) => between(value, b[i], k)) : a + (b - a) * k);
 const colour = ([r, g, b, strength]) => [r, g, b].map(Math.round).join(',') + (strength === undefined ? '' : ',' + strength.toFixed(3));
 
-// Gives the values that styles/light.css uses. hour goes from 0 to 24, and 17.5 is half past five.
-export function lightAt(hour) {
+function mixedRow(table, hour) {
   let i = 0;
-  while (i < LIGHT.length - 2 && LIGHT[i + 1][0] <= hour) i++;
-  const [from, to] = [LIGHT[i], LIGHT[i + 1]];
-  const row = between(from, to, Math.min(1, Math.max(0, (hour - from[0]) / (to[0] - from[0]))));
-  const [, x, y, angle, glow, softGlow, beam, sun, shade, moon, dusk, duskStrength, top, bottom] = row;
+  while (i < table.length - 2 && table[i + 1][0] <= hour) i++;
+  const [from, to] = [table[i], table[i + 1]];
+  return between(from, to, Math.min(1, Math.max(0, (hour - from[0]) / (to[0] - from[0]))));
+}
+
+// Gives the values that the style files use. hour goes from 0 to 24, and 17.5 is half past five.
+export function lightAt(hour) {
+  const [, x, y, angle, glow, softGlow, beam, sun, shade, moon, dusk, duskStrength, top, bottom] = mixedRow(LIGHT, hour);
   return {
     '--sun-x': x.toFixed(1) + '%', '--sun-y': y.toFixed(1) + '%', '--sun-angle': angle.toFixed(1) + 'deg',
     '--sun-glow': colour(glow), '--sun-soft': colour(softGlow), '--sun-beam': colour(beam),
     '--sun': sun.toFixed(3), '--shade': shade.toFixed(3), '--moon': moon.toFixed(3),
     '--dusk-glow': colour(dusk), '--dusk': duskStrength.toFixed(3),
+    '--page-day': `rgb(${colour(mixedRow(PAPER, hour)[1])})`,
     '--tint-top': colour(top), '--tint-bottom': colour(bottom)
   };
 }

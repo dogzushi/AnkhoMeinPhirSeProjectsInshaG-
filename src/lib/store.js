@@ -4,6 +4,7 @@
 // Each person has a locker (firestore.rules shows the whole plan):
 //   users/{uid}/books/{book}                  what the shelf needs: name, look, shelf, dates, and hidden
 //   users/{uid}/books/{book}/pages/reasons    the two answers, loaded only when somebody wants to read them
+//   users/{uid}/books/{book}/entries/{day}    what was written on the table that day, one a day, like 2026-12-31
 import { firebaseConfig, aliUid } from './firebase-config.js';
 
 let auth, db; // the login and the database
@@ -16,6 +17,7 @@ const locker = () => F.doc(db, 'users', aliUid);
 const booksOf = () => F.collection(db, 'users', aliUid, 'books');
 const bookAt = (id) => F.doc(booksOf(), id);
 const reasonsOf = (id) => F.doc(booksOf(), id, 'pages', 'reasons');
+const entriesOf = (id) => F.collection(db, 'users', aliUid, 'books', id, 'entries');
 
 // onBooks(list) runs now and again every time a book changes.
 // Ali gets every book. Visitors only get the ones that are not hidden.
@@ -53,7 +55,7 @@ export function connect({ onBooks, onAli, onError }) {
         if (isAli && !snapshot.metadata.fromCache) markPublic(snapshot.docs, onError);
         onBooks(snapshot.docs.map((doc) => {
           const data = doc.data({ serverTimestamps: 'estimate' });
-          return { id: doc.id, name: data.name, look: data.look, shelf: data.shelf, hidden: data.hidden === true, at: data.addedAt.toMillis() };
+          return { id: doc.id, name: data.name, look: data.look, shelf: data.shelf, hidden: data.hidden === true, at: data.addedAt.toMillis(), startedAt: data.startedAt?.toMillis() };
         }).sort((a, b) => a.at - b.at));
       }, onError);
     };
@@ -105,6 +107,13 @@ export function watchReasons(id, onReasons, onError) {
   }, onError);
 }
 
+// onEntries({ '2026-12-31': 'text', ... }) runs now and again every time one is written.
+export function watchEntries(id, onEntries, onError) {
+  return F.onSnapshot(entriesOf(id), (entries) => {
+    onEntries(Object.fromEntries(entries.docs.map((entry) => [entry.id, entry.data().text])));
+  }, onError);
+}
+
 /* ---------- Changing the books ---------- */
 // A batch saves everything in it together, or nothing.
 
@@ -125,6 +134,16 @@ export async function changeBook(id, { name, notYet, why, hidden }) {
 
 export async function startBook(id) {
   return F.updateDoc(bookAt(id), { shelf: 'started', startedAt: F.serverTimestamp() });
+}
+
+// Back to the shelf. Everything that was written stays with the book.
+export async function shelveBook(id) {
+  return F.updateDoc(bookAt(id), { shelf: 'waiting' });
+}
+
+// Writes the entry of one day, or changes it.
+export async function writeEntry(id, day, text) {
+  return F.setDoc(F.doc(entriesOf(id), day), { text, writtenAt: F.serverTimestamp() });
 }
 
 /* ---------- The login ---------- */

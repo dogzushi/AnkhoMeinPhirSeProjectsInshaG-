@@ -1,4 +1,4 @@
-// Sits at the bottom right of both pages.
+// Sits at the bottom right of every place.
 import { useState } from 'react';
 import { SoundIcon } from './Icons.jsx';
 import { setSound, soundIsOn } from '../lib/sounds.js';

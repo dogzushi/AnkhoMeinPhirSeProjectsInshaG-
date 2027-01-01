@@ -2,12 +2,12 @@
 import { useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
 import Book from './Book.jsx';
 import Nest from './Nest.jsx';
-import { LeftIcon, RightIcon } from './Icons.jsx';
+import { DownIcon, LeftIcon, RightIcon } from './Icons.jsx';
 import { useFrame } from '../lib/motion.js';
 
 const IN_FOCUS = 6; // how many books are sharp at once
 
-export default function Shelf({ ref, books, loaded, emptyText, liftedId, takenId, bird, gone, covered, onOpen }) {
+export default function Shelf({ ref, books, loaded, emptyText, liftedId, takenId, bird, gone, covered, onOpen, onDown, downRef }) {
   const { shown, fresh } = useShown(books, loaded, takenId);
   const rail = useRef(null), track = useRef(null), range = useRef(null);
   const spines = useRef(new Map());   // book id -> its button
@@ -133,6 +133,7 @@ export default function Shelf({ ref, books, loaded, emptyText, liftedId, takenId
           onInput={(e) => { slide.dragging = true; slideTo(Number(e.currentTarget.value)); }} onKeyDown={onSlideKey} />
         <button type="button" id="ahead" className="arrow" aria-label="Slide ahead" onClick={() => slideTo(Math.round(slide.goal) + 1)}><RightIcon /></button>
       </div>
+      <button type="button" id="down" ref={downRef} className={'arrow ' + page} inert={covered} aria-label="Down to the table" title="Down to the table" onClick={onDown}><DownIcon /></button>
     </>
   );
 }

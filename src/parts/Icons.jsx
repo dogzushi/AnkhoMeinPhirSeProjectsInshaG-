@@ -16,6 +16,9 @@ const Arrow = ({ d }) => (
 export const LeftIcon = () => <Arrow d="M14 4l-7 7 7 7" />;
 export const RightIcon = () => <Arrow d="M8 4l7 7-7 7" />;
 
+export const UpIcon = () => <Arrow d="M4 14l7-7 7 7" />;
+export const DownIcon = () => <Arrow d="M4 8l7 7 7-7" />;
+
 export const SoundIcon = () => (
   <Line width={1.8}>
     <path d="M4 9.5v5h3.2L12 18.5v-13L7.2 9.5z" />

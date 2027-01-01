@@ -24,6 +24,12 @@ export const Clock = {
     return new Date(Date.now() - Clock.MORNING * 60 * 60 * 1000).toDateString();
   },
 
+  // The same day as a short key, like 2026-12-31. Entries are kept under it.
+  dayKey(time = Date.now()) {
+    const day = new Date(time - Clock.MORNING * 60 * 60 * 1000), two = (n) => String(n).padStart(2, '0');
+    return `${day.getFullYear()}-${two(day.getMonth() + 1)}-${two(day.getDate())}`;
+  },
+
   // The greeting shows once each morning and once each night.
   wasGreeted(night) {
     try { return localStorage.getItem(Clock.key(night)) === Clock.today(); } catch (e) { return false; }

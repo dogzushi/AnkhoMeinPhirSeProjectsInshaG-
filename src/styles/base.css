@@ -51,8 +51,8 @@ html:not(.ali) .ali-only { display: none; }
 .group { display: flex; gap: 20px; }
 
 #room {
-  position: relative; height: 100vh; min-height: 620px; min-width: 1180px; overflow: hidden;
-  display: flex; flex-direction: column;
+  position: relative; height: 100vh; min-height: 620px; min-width: 1180px;
+  overflow: clip; /* not hidden: that would let the browser scroll the room when the address ends in #list or #table */
   background-color: var(--bg); color: var(--soft);
   font-family: Arial, Helvetica, sans-serif; font-size: 17px; line-height: 1.55;
 }

@@ -6,4 +6,5 @@ the web app is purposely designed NOT to work on phones. use a laptop or PC. a p
 
 
 *Dark light mode*
+
 dark/light mode feature has been removed in the last version. u cant get dark mode with a click of a button, but if u visit the site at night, its gonna be bluish dark. the colours change with time. so after every 20 seconds, they changes slightly and the shift is barely noticeable. however, over the hours, the app variates through multiple colours, indicating the passage of time.
